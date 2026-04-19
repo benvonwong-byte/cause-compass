@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Volunteer {
+  id          String   @id @default(cuid())
+  email       String?  @unique
+  name        String
+  archetypeId Int?
+  referralCode String  @unique @default(cuid())
+  cardUrl     String?
+  createdAt   DateTime @default(now())
+  onboardingCompletedAt DateTime?
+
+  archetype   Archetype? @relation(fields: [archetypeId], references: [id])
+  profile     VolunteerProfile?
+  connectionsA Connection[] @relation("VolunteerA")
+  connectionsB Connection[] @relation("VolunteerB")
+  messagesSent Message[]
+  referrals    Referral[]   @relation("Referrer")
+  referredBy   Referral?    @relation("Referred")
+}
+
+model VolunteerProfile {
+  id              String   @id @default(cuid())
+  volunteerId     String   @unique
+  volunteer       Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+
+  lat             Float?
+  lng             Float?
+  radiusKm        Int?
+  city            String?
+  neighborhood    String?
+  transportModes  String   @default("[]")
+
+  commitmentType  String?
+  freqHrsMonth    Int?
+  effortLevel     Int?
+
+  accountabilityType String?
+  socialScore     Int?
+
+  availDays       String   @default("[]")
+  availTimes      String   @default("[]")
+  hrsWeek         Int?
+  scheduleFlex    String?
+
+  causeAreas      String   @default("[]")
+  causeVector     String   @default("[]")
+  impactStyle     String?
+  worldviewSummary String?
+  worldviewVec    String   @default("[]")
+
+  skills          String   @default("[]")
+  enjoymentType   String?
+  storyText       String?
+  storyEmbedding  String?
+
+  interviewTranscript String?
+
+  updatedAt       DateTime  @updatedAt
+}
+
+model Archetype {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  tagline       String
+  description   String
+  cardTemplate  String
+  volunteers    Volunteer[]
+}
+
+model Connection {
+  id              String   @id @default(cuid())
+  volunteerAId    String
+  volunteerBId    String
+  volunteerA      Volunteer @relation("VolunteerA", fields: [volunteerAId], references: [id])
+  volunteerB      Volunteer @relation("VolunteerB", fields: [volunteerBId], references: [id])
+
+  compositeScore  Float?
+  causeScore      Float?
+  worldviewScore  Float?
+  commitmentScore Float?
+  geoScore        Float?
+  storyScore      Float?
+
+  status          String   @default("pending")
+  createdAt       DateTime @default(now())
+
+  messages        Message[]
+
+  @@unique([volunteerAId, volunteerBId])
+}
+
+model Message {
+  id           String   @id @default(cuid())
+  connectionId String
+  senderId     String
+  body         String
+  createdAt    DateTime @default(now())
+
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  sender       Volunteer  @relation(fields: [senderId], references: [id])
+}
+
+model Referral {
+  id             String   @id @default(cuid())
+  referrerId     String
+  referredEmail  String?
+  referredId     String?  @unique
+  converted      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  referrer       Volunteer  @relation("Referrer", fields: [referrerId], references: [id])
+  referred       Volunteer? @relation("Referred", fields: [referredId], references: [id])
+}
